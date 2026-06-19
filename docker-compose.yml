@@ -1,0 +1,54 @@
+# Full stack: Mission Continuity Service + 2 UAV Agents
+#
+# For multi-vehicle PX4 SITL, each drone connects to a different port:
+#   drone_1 -> udp://:14540 (PX4 instance 1)
+#   drone_2 -> udp://:14541 (PX4 instance 2)
+#
+# For single PX4 (sequential runs), both use udp://:14540
+# and you run them one at a time.
+#
+# Usage:
+#   docker compose up mission-service              # start backend only
+#   docker compose run drone1 --reset              # reset + start drone_1
+#   docker compose run drone2                      # drone_2 takes over
+
+services:
+  mission-service:
+    build: ../UAV-MISSION-CONTINUITY   # adjust path to your backend repo
+    container_name: mission-service
+    ports:
+      - "8000:8000"
+    volumes:
+      - mission-data:/app/app/data
+    environment:
+      - STATE_FILE_PATH=/app/app/data/mission_state.json
+    restart: unless-stopped
+
+  drone1:
+    build: .
+    container_name: drone1-agent
+    network_mode: host     # needed to reach PX4 SITL on localhost UDP
+    depends_on:
+      - mission-service
+    environment:
+      - BACKEND_URL=http://localhost:8000
+      - PX4_ADDRESS=udp://:14540
+      - HEARTBEAT_SEC=5
+    command: ["--drone-id=drone_1"]
+    # Override command for specific scenarios:
+    #   docker compose run drone1 --drone-id=drone_1 --reset --handover-after=1 --handover-to=drone_2
+
+  drone2:
+    build: .
+    container_name: drone2-agent
+    network_mode: host
+    depends_on:
+      - mission-service
+    environment:
+      - BACKEND_URL=http://localhost:8000
+      - PX4_ADDRESS=udp://:14541    # second PX4 instance for multi-vehicle
+      - HEARTBEAT_SEC=5
+    command: ["--drone-id=drone_2"]
+
+volumes:
+  mission-data:
