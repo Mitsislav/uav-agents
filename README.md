@@ -26,6 +26,24 @@ backend via HTTP REST, and controlling PX4 SITL drones via MAVSDK.
               └───────────┘            └───────────┘
 ```
 
+## Measured Results
+
+Four scenarios were run against the deployed backend. Service downtime — the time the
+mission produced no new measurements:
+
+| Scenario | Total data gap |
+| --- | --- |
+| Planned handover (CLI, low battery) | 39.6 s |
+| Operator-triggered handover | 39.0 s |
+| Crash / disconnect recovery | 81.5 s |
+
+Startup + takeoff stayed constant at 13.7–14.6 s across all runs; the extra cost of crash
+recovery comes entirely from failure detection (lease expiry). Measurements from the
+replacement drone stayed within ±0.25 °C and ±1.14 % of zone reference values.
+
+Full decomposition and analysis:
+[uav-mission-continuity](https://github.com/Mitsislav/uav-mission-continuity#evaluation-results)
+
 ## Project Structure
 
 ```
